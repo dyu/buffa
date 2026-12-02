@@ -613,21 +613,102 @@ fn double_rejects_unknown_string() {
 fn skip_if_numeric_predicates() {
     assert!(skip_if::is_zero(&0));
     assert!(!skip_if::is_zero(&1));
+    assert!(skip_if::is_default(&0));
+    assert!(!skip_if::is_default(&1));
+    assert!(crate::IsDefault::is_default(&0));
+    assert!(!crate::IsDefault::is_default(&1));
+    
+    assert!(skip_if::is_zero(&0i8));
+    assert!(!skip_if::is_zero(&1i8));
+    assert!(!skip_if::is_zero(&-1i8));
+    assert!(skip_if::is_default(&0i8));
+    assert!(!skip_if::is_default(&1i8));
+    assert!(!skip_if::is_default(&-1i8));
+    assert!(crate::IsDefault::is_default(&0i8));
+    assert!(!crate::IsDefault::is_default(&1i8));
+    assert!(!crate::IsDefault::is_default(&-1i8));
+    
+    assert!(skip_if::is_zero(&0i16));
+    assert!(!skip_if::is_zero(&1i16));
+    assert!(!skip_if::is_zero(&-1i16));
+    assert!(skip_if::is_default(&0i16));
+    assert!(!skip_if::is_default(&1i16));
+    assert!(!skip_if::is_default(&-1i16));
+    assert!(crate::IsDefault::is_default(&0i16));
+    assert!(!crate::IsDefault::is_default(&1i16));
+    assert!(!crate::IsDefault::is_default(&-1i16));
+    
+    assert!(skip_if::is_zero(&0u8));
+    assert!(!skip_if::is_zero(&1u8));
+    assert!(skip_if::is_default(&0u8));
+    assert!(!skip_if::is_default(&1u8));
+    assert!(crate::IsDefault::is_default(&0u8));
+    assert!(!crate::IsDefault::is_default(&1u8));
+    
+    assert!(skip_if::is_zero(&0u16));
+    assert!(!skip_if::is_zero(&1u16));
+    assert!(skip_if::is_default(&0u16));
+    assert!(!skip_if::is_default(&1u16));
+    assert!(crate::IsDefault::is_default(&0u16));
+    assert!(!crate::IsDefault::is_default(&1u16));
+    
     assert!(skip_if::is_zero_i32(&0));
     assert!(!skip_if::is_zero_i32(&1));
+    assert!(!skip_if::is_zero_i32(&-1));
+    assert!(skip_if::is_zero(&0i32));
+    assert!(!skip_if::is_zero(&1i32));
+    assert!(!skip_if::is_zero(&-1i32));
+    assert!(skip_if::is_default(&0i32));
+    assert!(!skip_if::is_default(&1i32));
+    assert!(!skip_if::is_default(&-1i32));
+    assert!(crate::IsDefault::is_default(&0i32));
+    assert!(!crate::IsDefault::is_default(&1i32));
+    assert!(!crate::IsDefault::is_default(&-1i32));
+    
     assert!(skip_if::is_zero_i64(&0));
+    assert!(!skip_if::is_zero_i64(&1));
     assert!(!skip_if::is_zero_i64(&-1));
+    assert!(skip_if::is_zero(&0i64));
+    assert!(!skip_if::is_zero(&1i64));
+    assert!(!skip_if::is_zero(&-1i64));
+    assert!(skip_if::is_default(&0i64));
+    assert!(!skip_if::is_default(&1i64));
+    assert!(!skip_if::is_default(&-1i64));
+    assert!(crate::IsDefault::is_default(&0i64));
+    assert!(!crate::IsDefault::is_default(&1i64));
+    assert!(!crate::IsDefault::is_default(&-1i64));
+    
     assert!(skip_if::is_zero_u32(&0));
+    assert!(!skip_if::is_zero_u32(&1));
+    assert!(skip_if::is_zero(&0u32));
+    assert!(!skip_if::is_zero(&1u32));
+    assert!(skip_if::is_default(&0u32));
+    assert!(!skip_if::is_default(&1u32));
+    assert!(crate::IsDefault::is_default(&0u32));
+    assert!(!crate::IsDefault::is_default(&1u32));
+    
     assert!(skip_if::is_zero_u64(&0));
+    assert!(!skip_if::is_zero_u64(&1));
+    assert!(skip_if::is_zero(&0u64));
+    assert!(!skip_if::is_zero(&1u64));
+    assert!(skip_if::is_default(&0u64));
+    assert!(!skip_if::is_default(&1u64));
+    assert!(crate::IsDefault::is_default(&0u64));
+    assert!(!crate::IsDefault::is_default(&1u64));
 }
 
 #[test]
 fn skip_if_float_only_omits_positive_zero() {
     assert!(skip_if::is_zero_f32(&0.0));
     assert!(skip_if::is_zero(&0.0f32));
+    assert!(skip_if::is_default(&0.0f32));
+    assert!(crate::IsDefault::is_default(&0.0f32));
     let negative_zero: f32 = -0.0;
+    assert!(!skip_if::is_zero_f32(&negative_zero), "value: {negative_zero:?}");
+    assert!(!crate::IsDefault::is_default(&negative_zero), "value: {negative_zero:?}");
+    assert!(skip_if::is_zero(&negative_zero), "value: {negative_zero:?}");
+    assert!(skip_if::is_default(&negative_zero), "value: {negative_zero:?}");
     for value in [
-        negative_zero,
         f32::from_bits(1),
         -f32::from_bits(1),
         1.0,
@@ -639,9 +720,9 @@ fn skip_if_float_only_omits_positive_zero() {
         f32::NAN,
     ] {
         assert!(!skip_if::is_zero_f32(&value), "value: {value:?}");
-        if value != negative_zero {
-            assert!(!skip_if::is_zero(&value), "value: {value:?}");
-        }
+        assert!(!skip_if::is_zero(&value), "value: {value:?}");
+        assert!(!skip_if::is_default(&value), "value: {value:?}");
+        assert!(!crate::IsDefault::is_default(&value), "value: {value:?}");
     }
 }
 
@@ -649,9 +730,14 @@ fn skip_if_float_only_omits_positive_zero() {
 fn skip_if_double_only_omits_positive_zero() {
     assert!(skip_if::is_zero_f64(&0.0));
     assert!(skip_if::is_zero(&0.0f64));
+    assert!(skip_if::is_default(&0.0f64));
+    assert!(crate::IsDefault::is_default(&0.0f64));
     let negative_zero: f64 = -0.0;
+    assert!(!skip_if::is_zero_f64(&negative_zero), "value: {negative_zero:?}");
+    assert!(!crate::IsDefault::is_default(&negative_zero), "value: {negative_zero:?}");
+    assert!(skip_if::is_zero(&negative_zero), "value: {negative_zero:?}");
+    assert!(skip_if::is_default(&negative_zero), "value: {negative_zero:?}");
     for value in [
-        negative_zero,
         f64::from_bits(1),
         -f64::from_bits(1),
         1.0,
@@ -663,9 +749,9 @@ fn skip_if_double_only_omits_positive_zero() {
         f64::NAN,
     ] {
         assert!(!skip_if::is_zero_f64(&value), "value: {value:?}");
-        if value != negative_zero {
-            assert!(!skip_if::is_zero(&value), "value: {value:?}");     
-        }
+        assert!(!skip_if::is_zero(&value), "value: {value:?}");
+        assert!(!skip_if::is_default(&value), "value: {value:?}");
+        assert!(!crate::IsDefault::is_default(&value), "value: {value:?}");
     }
 }
 
@@ -673,16 +759,41 @@ fn skip_if_double_only_omits_positive_zero() {
 fn skip_if_bool_predicates() {
     assert!(skip_if::is_false(&false));
     assert!(!skip_if::is_false(&true));
+    assert!(skip_if::is_default(&false));
+    assert!(!skip_if::is_default(&true));
+    assert!(crate::IsDefault::is_default(&false));
+    assert!(!crate::IsDefault::is_default(&true));
 }
 
 #[test]
 fn skip_if_string_and_bytes_predicates() {
     assert!(skip_if::is_empty_str(""));
+    assert!(crate::IsDefault::is_default(""));
     assert!(!skip_if::is_empty_str("x"));
+    assert!(!crate::IsDefault::is_default("x"));
     assert!(skip_if::is_empty_bytes(&[]));
+    let b = [0u8; 0];
+    assert!(skip_if::is_empty_bytes(&b));
+    assert!(crate::IsDefault::is_default(&b));
+    assert!(skip_if::is_empty_bytes(b.as_slice()));
+    assert!(crate::IsDefault::is_default(b.as_slice()));
     assert!(!skip_if::is_empty_bytes(&[1u8]));
+    assert!(!crate::IsDefault::is_default(&[1u8]));
     assert!(skip_if::is_empty_vec::<i32>(&[]));
     assert!(!skip_if::is_empty_vec(&[1]));
+    assert!(!crate::IsDefault::is_default(&[1]));
+    
+    let empty_vec: alloc::vec::Vec<u8> = Vec::new();
+    assert!(skip_if::is_empty_bytes(&empty_vec));
+    assert!(crate::IsDefault::is_default(&empty_vec));
+    assert!(skip_if::is_empty_bytes(empty_vec.as_slice()));
+    assert!(crate::IsDefault::is_default(empty_vec.as_slice()));
+    
+    let empty_cow_str = alloc::borrow::Cow::Borrowed("");
+    assert!(crate::IsDefault::is_default(&empty_cow_str));
+    
+    let empty_cow_bytes = alloc::borrow::Cow::Borrowed(empty_vec.as_slice());
+    assert!(crate::IsDefault::is_default(&empty_cow_bytes));
 }
 
 // ── NullableDeserializeSeed / DefaultDeserializeSeed ──────────────────

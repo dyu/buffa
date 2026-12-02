@@ -286,6 +286,46 @@ pub use view::{
     ViewLifetimeParametric, ViewReborrow,
 };
 
+
+// ── is_default ─────────────────────────────────────────────────────────────────
+pub trait IsDefault {
+    fn is_default(&self) -> bool;
+    fn is_not_default(&self) -> bool { !self.is_default() }
+}
+
+// Scalars: direct value checks
+impl IsDefault for i8 { fn is_default(&self) -> bool { *self == 0 } }
+impl IsDefault for u8 { fn is_default(&self) -> bool { *self == 0 } }
+impl IsDefault for i16 { fn is_default(&self) -> bool { *self == 0 } }
+impl IsDefault for u16 { fn is_default(&self) -> bool { *self == 0 } }
+impl IsDefault for i32 { fn is_default(&self) -> bool { *self == 0 } }
+impl IsDefault for u32 { fn is_default(&self) -> bool { *self == 0 } }
+impl IsDefault for i64 { fn is_default(&self) -> bool { *self == 0 } }
+impl IsDefault for u64 { fn is_default(&self) -> bool { *self == 0 } }
+impl IsDefault for f32 { fn is_default(&self) -> bool { self.to_bits() == 0 } }
+impl IsDefault for f64 { fn is_default(&self) -> bool { self.to_bits() == 0 } }
+impl IsDefault for bool { fn is_default(&self) -> bool { !*self } }
+
+// Heap types: check emptiness without instantiating T::default()
+impl IsDefault for str { fn is_default(&self) -> bool { self.is_empty() } }
+impl IsDefault for ::alloc::string::String { fn is_default(&self) -> bool { self.is_empty() } }
+impl<T> IsDefault for [T] { fn is_default(&self) -> bool { self.is_empty() } }
+impl<T> IsDefault for ::alloc::vec::Vec<T> { fn is_default(&self) -> bool { self.is_empty() } }
+impl<T> IsDefault for ::core::option::Option<T> { fn is_default(&self) -> bool { self.is_none() } }
+impl<T: IsDefault + ?Sized> IsDefault for &T { fn is_default(&self) -> bool { (*self).is_default() } }
+impl<T: IsDefault + ?Sized> IsDefault for ::alloc::boxed::Box<T> { fn is_default(&self) -> bool { (**self).is_default() } }
+impl<T, const N: usize> IsDefault for [T; N] { fn is_default(&self) -> bool { self.is_empty() } }
+impl<B> IsDefault for ::alloc::borrow::Cow<'_, B>
+where
+    B: ToOwned + IsDefault + ?Sized,
+{
+    fn is_default(&self) -> bool {
+        (**self).is_default()
+    }
+}
+
+// ───────────────────────────────────────────────────────────────────────────────
+
 /// Private re-exports used exclusively by generated code.
 ///
 /// Not part of the public API. These items may change or disappear in any
