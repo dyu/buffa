@@ -66,6 +66,17 @@ pub trait DefaultInstance: Default + 'static {
 /// ```
 #[macro_export]
 macro_rules! impl_default_instance {
+    // With a lifetime: impl_default_instance!(MyStruct<'a>))
+    ($ty:ident <$lt:lifetime>) => {
+        impl<$lt: 'static> $crate::DefaultInstance for $ty<$lt> {
+            fn default_instance() -> &'static Self {
+                static VALUE: $crate::__private::OnceBox<$ty> = $crate::__private::OnceBox::new();
+                VALUE.get_or_init(|| {
+                    $crate::alloc::boxed::Box::new(<$ty as ::core::default::Default>::default())
+                })
+            }
+        }
+    };
     ($ty:ty) => {
         impl $crate::DefaultInstance for $ty {
             fn default_instance() -> &'static Self {
