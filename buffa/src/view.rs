@@ -232,6 +232,51 @@ pub trait MessageView<'a>: Sized {
         view.merge_into_view(buf, ctx)?;
         Ok(view)
     }
+    
+    /// Decode a view under an explicit [`DecodeContext`](crate::DecodeContext)
+    /// (remaining recursion depth, unknown-field allowance, and element-memory
+    /// budget), driving the provided tag loop over
+    /// [`merge_view_field`](Self::merge_view_field).
+    ///
+    /// This is the bridge a hand-written impl uses to wire its required
+    /// `decode_view` to its required `merge_view_field`:
+    ///
+    /// ```rust,ignore
+    /// fn decode_view(buf: &'a [u8]) -> Result<Self, buffa::DecodeError> {
+    ///     let limit = core::cell::Cell::new(buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+    ///     let elem = core::cell::Cell::new(buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+    ///     Self::decode_view_ctx(
+    ///         buf,
+    ///         buffa::DecodeContext::new(buffa::RECURSION_LIMIT, &limit)
+    ///             .with_element_memory(&elem),
+    ///     )
+    /// }
+    /// ```
+    ///
+    /// Attaching the element-memory budget is load-bearing, not decoration.
+    /// [`register_element_memory`](crate::DecodeContext::register_element_memory)
+    /// returns `Ok(())` when no budget is attached, so a context built without
+    /// [`with_element_memory`](crate::DecodeContext::with_element_memory)
+    /// turns every repeated-element charge in every field arm into a no-op.
+    ///
+    /// Also called by generated sub-message decode arms with a descended
+    /// context. Not to be confused with
+    /// [`decode_view_with_ctx`](Self::decode_view_with_ctx), the
+    /// `DecodeOptions` override point whose *default* ignores the context.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`DecodeError`] on malformed input, a wire-type mismatch, or
+    /// when a configured decode limit (recursion depth, unknown-field
+    /// allowance, or element-memory budget) is exceeded.
+    fn decode_group_view_ctx(buf: &'a [u8], ctx: crate::DecodeContext<'_>, field_number: u32) -> Result<Self, DecodeError>
+    where
+        Self: Default,
+    {
+        let mut view = Self::default();
+        view.merge_group_into_view(buf, ctx, field_number)?;
+        Ok(view)
+    }
 
     /// Merge fields from `buf` into this view (proto merge semantics):
     /// repeated fields append, singular fields last-wins, singular message
