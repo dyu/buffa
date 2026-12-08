@@ -263,6 +263,48 @@ pub trait MessageView<'a>: Sized {
         }
         Ok(())
     }
+    
+    /// Merge fields from `buf` into this view (proto merge semantics):
+    /// repeated fields append, singular fields last-wins, singular message
+    /// fields merge recursively.
+    ///
+    /// The per-message work is the field `match` in
+    /// [`merge_view_field`](Self::merge_view_field); this provided method
+    /// owns the tag loop that every generated view previously restated.
+    /// Each iteration consumes the field's tag itself, so the loop makes
+    /// progress even if an arm consumes no payload bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`DecodeError`] on malformed input, a wire-type mismatch, or
+    /// when a configured decode limit (recursion depth, unknown-field
+    /// allowance, or element-memory budget) is exceeded.
+    fn merge_group_into_view(
+        &mut self,
+        buf: &'a [u8],
+        ctx: crate::DecodeContext<'_>,
+        field_number: u32,
+    ) -> Result<(), DecodeError> {
+        let ctx = ctx.descend()?;
+        let mut cur: &'a [u8] = buf;
+        loop {
+            if cur.is_empty() {
+                return Err(DecodeError::UnexpectedEof);
+            }
+            // Captured so unknown fields can preserve their raw byte span
+            // (`before_tag.len() - cur.len()` after the payload is consumed).
+            let before_tag = cur;
+            let tag = crate::encoding::Tag::decode(&mut cur)?;
+            if tag.wire_type() == crate::encoding::WireType::EndGroup {
+                return if tag.field_number() == field_number {
+                    Ok(())
+                } else {
+                    Err(DecodeError::InvalidEndGroup(tag.field_number()))
+                };
+            }
+            cur = self.merge_view_field(tag, cur, before_tag, ctx)?;
+        }
+    }
 
     /// Decode one field's payload into this view (generated per message).
     ///
