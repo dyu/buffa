@@ -269,7 +269,7 @@ pub trait MessageView<'a>: Sized {
     /// Returns a [`DecodeError`] on malformed input, a wire-type mismatch, or
     /// when a configured decode limit (recursion depth, unknown-field
     /// allowance, or element-memory budget) is exceeded.
-    fn decode_group_view_ctx(buf: &'a [u8], ctx: crate::DecodeContext<'_>, field_number: u32) -> Result<Self, DecodeError>
+    fn decode_group_view_ctx(buf: &mut &'a [u8], ctx: crate::DecodeContext<'_>, field_number: u32) -> Result<Self, DecodeError>
     where
         Self: Default,
     {
@@ -326,12 +326,11 @@ pub trait MessageView<'a>: Sized {
     /// allowance, or element-memory budget) is exceeded.
     fn merge_group_into_view(
         &mut self,
-        buf: &'a [u8],
+        buf: &mut &'a [u8],
         ctx: crate::DecodeContext<'_>,
         field_number: u32,
     ) -> Result<(), DecodeError> {
-        let ctx = ctx.descend()?;
-        let mut cur: &'a [u8] = buf;
+        let mut cur: &'a [u8] = *buf;
         loop {
             if cur.is_empty() {
                 return Err(DecodeError::UnexpectedEof);
@@ -342,6 +341,7 @@ pub trait MessageView<'a>: Sized {
             let tag = crate::encoding::Tag::decode(&mut cur)?;
             if tag.wire_type() == crate::encoding::WireType::EndGroup {
                 return if tag.field_number() == field_number {
+                    *buf = cur;
                     Ok(())
                 } else {
                     Err(DecodeError::InvalidEndGroup(tag.field_number()))
